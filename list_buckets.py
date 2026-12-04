@@ -2,27 +2,37 @@ import boto3
 from botocore.exceptions import ClientError
 
 s3 = boto3.client("s3")
-response = s3.list_buckets()
 
-for bucket in response["Buckets"]:
-    name = bucket["Name"]
+def check_public_access(name):
     try:
         config = s3.get_public_access_block(Bucket=name)
         settings = config["PublicAccessBlockConfiguration"]
         if all(settings.values()):
-            print(name, "- OK: public access fully blocked")
-        else:
-            print(name, "- WARNING: public access not fully blocked")
+            return "OK: public access fully blocked"
+        return "WARNING: public access not fully blocked"
     except ClientError as error:
         code = error.response["Error"]["Code"]
         if code == "NoSuchPublicAccessBlockConfiguration":
-            print(name, "- WARNING: no public access block set")
-        else:
-            print(name, "- could not check:", code)
+            return "WARNING: no public access block set"
+        return "could not check: " + code
 
-versioning = s3.get_bucket_versioning(Bucket=name)
-status = versioning.get("Status")
-if status == "Enabled":
-    print(name, "- OK: versioning enabled")
-else:
-    print(name, "- WARNING: versioning not enabled")
+def check_versioning(name):
+    versioning = s3.get_bucket_versioning(Bucket=name)
+    if versioning.get("Status")== "Enabled":
+        return "OK: versioning enabled"
+    return "WARNING: versioning not enabled"
+
+response = s3.list_buckets()
+buckets = response["Buckets"]
+warnings = 0
+
+for bucket in buckets:
+    name = bucket["Name"]
+    results = [check_public_access(name), check_versioning(name)]
+    for result in results:
+        print(name, "-", result)
+        if result.startswith("WARNING"):
+            warnings = warnings + 1
+
+print()
+print(len(buckets), "buckets checked,", warnings, "warnings")
