@@ -19,3 +19,10 @@ for bucket in response["Buckets"]:
             print(name, "- WARNING: no public access block set")
         else:
             print(name, "- could not check:", code)
+
+versioning = s3.get_bucket_versioning(Bucket=name)
+status = versioning.get("Status")
+if status == "Enabled":
+    print(name, "- OK: versioning enabled")
+else:
+    print(name, "- WARNING: versioning not enabled")
