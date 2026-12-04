@@ -22,6 +22,12 @@ my-test-bucket - WARNING: versioning not enabled
 
 1 buckets checked, 1 warnings
 ```
+## Run with Docker
+
+1. Build the image: `docker build -t s3-auditor .`
+2. Run it, sharing your AWS credentials read-only: `docker run --rm -v "$env:USERPROFILE\.aws:/root/.aws:ro" s3-auditor`
+
+Credentials are mounted at run time and are never stored in the image.
 
 ## Built with
 
